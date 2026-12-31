@@ -161,6 +161,12 @@ PlasticSense/
 
 ## Installation
 
+### Supported Platforms
+
+- Windows 10 / 11
+- Linux (Ubuntu, Arch Linux and compatible distributions)
+- CPU and compatible NVIDIA CUDA GPU environments
+
 ### Clone the Repository
 
 ```bash
@@ -168,60 +174,69 @@ git clone https://github.com/Paramatma143/PlasticSense.git
 cd PlasticSense
 ```
 
-### Create a Virtual Environment
+### Windows Setup (PowerShell)
+
+```powershell
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+### Linux Setup
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-```
-
-### Install Dependencies
-
-```bash
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-A compatible Python and PyTorch environment is required.
-CUDA acceleration depends on the installed GPU and drivers.
-
 ### Start the Application
+
+The following command is applicable to both platforms:
 
 ```bash
 python run_plasticsense.py --host 127.0.0.1 --port 8080 --camera 0
 ```
 
-Open the dashboard at:
+Open the dashboard at http://localhost:8080
 
-http://localhost:8080
+### Hardware Configuration
 
-### Hardware Integration
+Connect the ESP32 through USB.
 
-Connect the ESP32 and configure its serial port.
+**Windows (PowerShell):**
+
+```powershell
+$env:PLASTICSENSE_ESP32_PORT = "COM3"
+```
+
+**Linux:**
 
 ```bash
 export PLASTICSENSE_ESP32_PORT=/dev/ttyUSB0
 ```
 
-The serial port and camera index may vary by system.
-Physical weighing and segregation require the hardware
-prototype and appropriate firmware configuration.
+Replace the serial port with the actual port assigned to
+your ESP32. Camera indexes may also vary between systems.
+
+A compatible Python, PyTorch and driver environment is
+required. Windows compatibility is intended but has not
+yet been independently verified.
 
 ## Testing
+
+The project includes unit and integration tests covering
+machine learning, hardware communication, recycling decision
+logic, API endpoints and database operations.
 
 ```bash
 pip install -r requirements-dev.txt
 python -m pytest -v
 ```
 
-Development test results:
-
-- 380 passed
-- 24 failed
-- 3 skipped
-- Two test modules excluded due to collection errors
-
-Further integration testing and clean-environment
-installation verification are pending.
+Further integration and cross-platform testing are pending.
 
 ## Research Publication
 
