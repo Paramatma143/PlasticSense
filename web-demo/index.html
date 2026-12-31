@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PlasticSense — AI Polymer Identification & Recycling Decision System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./static/css/style.css">
+    <!-- Chart.js for data visualization (Local with CDN fallback) -->
+    <script src="./static/js/chart.umd.min.js"></script>
+    <script>if (typeof Chart === 'undefined') { document.write('<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"><\/script>'); }</script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Top Navigation Header -->
+        <header class="app-header">
+            <div class="header-left">
+                <div class="brand-logo">
+                    <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="12 2 2 8.5 2 15.5 12 22 22 15.5 22 8.5 12 2"></polygon>
+                        <path d="M12 22V12"></path>
+                        <path d="M22 8.5L12 12 2 8.5"></path>
+                    </svg>
+                    <div class="brand-text">
+                        <span class="brand-title">PlasticSense</span>
+                        <span class="brand-subtitle">AI Polymer Recycling Decision Engine</span>
+                    </div>
+                </div>
+                <div class="admin-badge">
+                    <span class="admin-dot"></span>
+                    <span>Admin Portal · Browser Demo</span>
+                </div>
+            </div>
+
+            <!-- Quick Hardware Status Summary in Header -->
+            <div class="header-right">
+                <div class="data-mgmt-btns">
+                    <button class="btn-secondary btn-sm" id="btn-seed-demo" title="Load baseline demonstration dataset">
+                        Demo Data
+                    </button>
+                    <button class="btn-secondary btn-sm" id="btn-clear-data" title="Clear all transactions and reset to 0">
+                        Clear All
+                    </button>
+                </div>
+                <div class="system-status-pill" id="overall-status-pill">
+                    <span class="status-indicator-dot"></span>
+                    <span id="overall-status-text">Browser Demo</span>
+                </div>
+                <div class="time-display" id="live-clock">--:--:--</div>
+                <button class="btn-secondary btn-icon" id="btn-refresh-dashboard" title="Refresh Telemetry">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M23 4v6h-6"></path>
+                        <path d="M1 20v-6h6"></path>
+                        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Dashboard View -->
+        <main class="dashboard-main">
+            <!-- Hero Action & Overview Row -->
+            <section class="action-hero-section">
+                <div class="primary-action-card">
+                    <div class="action-content">
+                        <div class="action-tag">Single-Item Intake System (V1)</div>
+                        <h1 class="action-title">Ready for Plastic Waste Intake</h1>
+                        <p class="action-desc">Show one plastic item to the camera for real YOLO11s inference. Weight, routing and rewards are simulated; no physical hardware is connected.</p>
+                    </div>
+                    <button class="btn-primary-action" id="btn-open-intake-modal">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                            <circle cx="12" cy="13" r="4"></circle>
+                        </svg>
+                        <span>INPUT PLASTIC WASTE</span>
+                    </button>
+                </div>
+            </section>
+
+            <section class="incentive-panel" id="incentive-panel">
+                <div class="incentive-qr-card">
+                    <div class="incentive-qr-card-header">
+                        <h2 class="section-title">Customer QR session</h2>
+                        <span class="badge badge-info" id="machine-session-status">Loading</span>
+                    </div>
+                    <div class="incentive-qr" id="machine-qr" aria-label="Customer session QR code"></div>
+                    <div class="incentive-session-meta">
+                        <div class="incentive-meta-row">
+                            <span class="incentive-meta-label">Session ID</span>
+                            <span class="incentive-meta-value font-mono" id="machine-session-code">--</span>
+                        </div>
+                        <div class="incentive-meta-row">
+                            <span class="incentive-meta-label">Expires in</span>
+                            <span class="incentive-meta-value" id="machine-session-timer">--:--</span>
+                        </div>
+                        <div class="incentive-meta-row">
+                            <span class="incentive-meta-label">Expires at</span>
+                            <span class="incentive-meta-value font-mono" id="machine-session-expires">--:--:--</span>
+                        </div>
+                    </div>
+                    <div class="incentive-qr-actions">
+                        <a class="btn-secondary btn-portal-link" id="machine-portal-link" href="#" target="_blank" rel="noopener noreferrer">Open Customer Portal</a>
+                        <button class="btn-secondary" id="btn-copy-portal-link" type="button">Copy Portal Link</button>
+                        <button class="btn-secondary" id="btn-new-machine-qr" type="button">New QR code</button>
+                    </div>
+                </div>
+                <div class="incentive-copy">
+                    <div class="section-header">
+                        <span class="section-subtitle">Same-browser QR demonstration</span>
+                    </div>
+                    <p class="incentive-instructions">Open the customer portal and link this demo session in another tab of this browser. QR links can open on another device, but wallets and session state are browser-local, not shared between devices.</p>
+                    <div class="incentive-facts">
+                        <div><span>Customer</span><strong id="incentive-customer">Waiting for a scan</strong></div>
+                        <div><span>Wallet</span><strong id="incentive-points">--</strong></div>
+                        <div><span>Latest reward</span><strong id="incentive-latest">No credited deposit yet</strong></div>
+                        <div><span>Points issued</span><strong id="incentive-totals">0</strong></div>
+                    </div>
+                    <p class="incentive-url" id="incentive-url"></p>
+                    <div class="incentive-redemptions" id="incentive-redemptions"></div>
+                </div>
+            </section>
+
+            <!-- Metrics Summary Row -->
+            <section class="metrics-grid">
+                <!-- Metric 1: Plastic Collected Today -->
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-label">Plastic Collected Today</span>
+                        <div class="metric-icon-wrap icon-blue">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="metric-value-row">
+                        <span class="metric-value" id="val-today-weight">0.00 <span class="metric-unit">kg</span></span>
+                    </div>
+                    <div class="metric-footer">
+                        <span class="metric-subtext" id="val-today-items">0 items processed today</span>
+                    </div>
+                </div>
+
+                <!-- Metric 2: Total Reward Rewarded -->
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-label">Total Reward Rewarded Today</span>
+                        <div class="metric-icon-wrap icon-emerald">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <path d="M12 6v12M17 10h-7.5a2.5 2.5 0 0 0 0 5H15a2.5 2.5 0 0 1 0 5H7"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="metric-value-row">
+                        <span class="metric-value" id="val-today-reward">₹ 0.00</span>
+                    </div>
+                    <div class="metric-footer">
+                        <span class="metric-subtext highlight-green">Calculated from today's completed items</span>
+                    </div>
+                </div>
+
+                <!-- Metric 3: Mechanical Processing Amount -->
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-label">Mechanical Processing</span>
+                        <div class="metric-icon-wrap icon-teal">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="3"></circle>
+                                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="metric-value-row">
+                        <span class="metric-value" id="val-today-mech">0.00 <span class="metric-unit">kg</span></span>
+                    </div>
+                    <div class="metric-footer">
+                        <span class="metric-subtext" id="val-mech-pct">PET, HDPE, PP streams</span>
+                    </div>
+                </div>
+
+                <!-- Metric 4: Chemical Processing Amount -->
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-label">Chemical Processing</span>
+                        <div class="metric-icon-wrap icon-purple">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M10 2v7.31M14 9.3V2M8.5 2h7M14 9.3a6.5 6.5 0 1 1-4 0"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="metric-value-row">
+                        <span class="metric-value" id="val-today-chem">0.00 <span class="metric-unit">kg</span></span>
+                    </div>
+                    <div class="metric-footer">
+                        <span class="metric-subtext" id="val-chem-pct">PVC, LDPE, PS feedstock lines</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- System Hardware Telemetry Row -->
+            <section class="system-status-section">
+                <div class="section-header">
+                    <h2 class="section-title">System Status & Subsystems</h2>
+                    <span class="section-subtitle">Hardware bus verification and model telemetry</span>
+                </div>
+                <div class="status-cards-grid">
+                    <!-- Camera Card -->
+                    <div class="status-card" id="card-camera-status">
+                        <div class="status-card-header">
+                            <span class="status-card-name">Camera Feed</span>
+                            <span class="badge badge-warning" id="badge-camera">Not active</span>
+                        </div>
+                        <div class="status-card-detail" id="detail-camera">Start camera from the intake dialog</div>
+                    </div>
+
+                    <!-- YOLO11s Card -->
+                    <div class="status-card" id="card-model-status">
+                        <div class="status-card-header">
+                            <span class="status-card-name">YOLO11s Model</span>
+                            <span class="badge badge-warning" id="badge-model">Not loaded</span>
+                        </div>
+                        <div class="status-card-detail" id="detail-model">YOLO11s ONNX · browser CPU/WASM</div>
+                    </div>
+
+                    <!-- Load Cell Card (Explicitly Not Connected / Mock) -->
+                    <div class="status-card" id="card-loadcell-status">
+                        <div class="status-card-header">
+                            <span class="status-card-name">Load Cell (HX711)</span>
+                            <span class="badge badge-warning" id="badge-loadcell">Not Connected</span>
+                        </div>
+                        <div class="status-card-detail" id="detail-loadcell">Awaiting sensor status…</div>
+                    </div>
+
+                    <!-- ESP32 Card (Explicitly Not Connected / Virtual) -->
+                    <div class="status-card" id="card-esp32-status">
+                        <div class="status-card-header">
+                            <span class="status-card-name">ESP32 Actuator</span>
+                            <span class="badge badge-warning" id="badge-esp32">Not Connected</span>
+                        </div>
+                        <div class="status-card-detail" id="detail-esp32">Serial Inactive (Virtual Routing)</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Charts Section (3 Meaningful Charts) -->
+            <section class="charts-section">
+                <div class="section-header">
+                    <h2 class="section-title">Analytical Performance & Polymer Distribution</h2>
+                    <span class="section-subtitle">Derived strictly from completed transaction records</span>
+                </div>
+
+                <div class="charts-grid">
+                    <!-- Chart 1: Polymer Distribution (PET, HDPE, PVC, LDPE, PP, PS) -->
+                    <div class="chart-card">
+                        <div class="chart-card-header">
+                            <div>
+                                <h3 class="chart-title">Polymer Distribution</h3>
+                                <p class="chart-desc">Item counts across 6 resin classifications (1-6)</p>
+                            </div>
+                        </div>
+                        <div class="chart-canvas-container">
+                            <canvas id="chart-polymer-dist"></canvas>
+                        </div>
+                        <div class="polymer-legend" id="polymer-legend-container">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Chart 2: Mechanical vs Chemical Distribution -->
+                    <div class="chart-card">
+                        <div class="chart-card-header">
+                            <div>
+                                <h3 class="chart-title">Mechanical vs Chemical Processing</h3>
+                                <p class="chart-desc">Weight distribution by circular pathway</p>
+                            </div>
+                        </div>
+                        <div class="chart-canvas-container">
+                            <canvas id="chart-category-dist"></canvas>
+                        </div>
+                        <div class="chart-footer-metrics" id="category-metrics-footer">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Chart 3: Seven-Day Plastic Collection Trend -->
+                    <div class="chart-card chart-card-wide">
+                        <div class="chart-card-header">
+                            <div>
+                                <h3 class="chart-title">Seven-Day Collection Trend</h3>
+                                <p class="chart-desc">Daily total weight (kg) from completed records</p>
+                            </div>
+                        </div>
+                        <div class="chart-canvas-container-wide">
+                            <canvas id="chart-sevenday-trend"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Recent Processing History Table -->
+            <section class="history-section">
+                <div class="section-header-row">
+                    <div>
+                        <h2 class="section-title">Recent Processing History</h2>
+                        <span class="section-subtitle">Persistent ledger of completed plastic waste transactions</span>
+                    </div>
+                    <div class="history-controls">
+                        <button class="btn-secondary btn-sm" id="btn-refresh-history">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M23 4v6h-6"></path>
+                                <path d="M1 20v-6h6"></path>
+                                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                            </svg>
+                            Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table class="data-table" id="history-table">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Type</th>
+                                <th>Confidence</th>
+                                <th>Weight</th>
+                                <th>Category</th>
+                                <th>Reward</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-table-body">
+                            <!-- Populated dynamically -->
+                            <tr>
+                                <td colspan="7" class="text-center text-muted">Loading transaction records...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <div class="footer-content">
+                <span>PlasticSense v1.0 — Final-Year Engineering Project Milestone</span>
+                <span class="footer-meta">YOLO11s 60ep Model | Resin Codes 1-6 (PET, HDPE, PVC, LDPE, PP, PS)</span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- INTAKE PLASTIC WASTE WORKFLOW MODAL                      -->
+    <!-- ======================================================== -->
+    <div class="modal-overlay hidden" id="intake-modal">
+        <div class="modal-card">
+            <!-- Modal Header -->
+            <div class="modal-header">
+                <div class="modal-title-group">
+                    <div class="modal-step-badge">Single-Item Intake</div>
+                    <h2 class="modal-title" id="modal-heading">Input Plastic Waste</h2>
+                </div>
+                <button class="btn-close-modal" id="btn-close-modal" title="Close Modal">&times;</button>
+            </div>
+
+            <!-- Modal Body Content -->
+            <div class="modal-body">
+                <!-- STAGE 1: Real-time Camera & Detection Screen -->
+                <div class="workflow-stage" id="stage-detection">
+                    <div class="detection-layout">
+                        <!-- Left: Live Video Feed -->
+                        <div class="camera-stream-wrapper">
+                            <div class="video-container">
+                                <video id="demo-video" autoplay playsinline muted hidden></video>
+                                <canvas id="live-stream-img" aria-label="Annotated YOLO11s detection" hidden></canvas>
+                                <div class="demo-preview-empty" id="demo-preview-empty">Start the webcam or upload an image.</div>
+                                <div class="stream-badge-overlay" id="stream-overlay-badge">
+                                    <span class="pulse-dot"></span>
+                                    <span id="demo-feed-label">OPTICAL FEED</span>
+                                </div>
+                            </div>
+
+                            <!-- Source & Test Sample Selector Toolbar -->
+                            <div class="camera-toolbar">
+                                <div class="toolbar-item">
+                                    <label for="sample-select" class="toolbar-label">Input Source:</label>
+                                    <select id="sample-select" class="form-select">
+                                        <option value="default">Default camera</option>
+                                    </select>
+                                </div>
+                                <div class="toolbar-item">
+                                    <label class="toolbar-label">Conf Threshold:</label>
+                                    <span id="conf-val-label" class="badge-conf">0.35</span>
+                                </div>
+                            </div>
+                            <div class="demo-camera-buttons">
+                                <button type="button" class="btn-secondary btn-sm" id="demo-camera-start">Start camera / retry</button>
+                                <button type="button" class="btn-secondary btn-sm" id="demo-camera-stop">Stop camera</button>
+                                <label class="btn-secondary btn-sm" for="demo-upload" tabindex="0">Upload image</label>
+                                <input id="demo-upload" type="file" accept="image/*" hidden>
+                            </div>
+                            <p id="demo-camera-message" class="action-hint" role="status">Camera permission is required. First scan downloads the 37 MB model.</p>
+                        </div>
+
+                        <!-- Right: Live Real-time Status Card -->
+                        <div class="detection-info-panel">
+                            <div class="panel-section">
+                                <h3 class="panel-heading">Optical Sensor Status</h3>
+                                <div class="live-status-pill" id="live-status-pill">
+                                    <span class="status-dot"></span>
+                                    <span id="live-status-text">DETECTING...</span>
+                                </div>
+                            </div>
+
+                            <div class="panel-section">
+                                <h3 class="panel-heading">Target Polymer</h3>
+                                <div class="detected-polymer-display">
+                                    <div class="polymer-hero-badge" id="live-polymer-badge">--</div>
+                                    <div class="polymer-name-full" id="live-polymer-name">Position plastic item in view</div>
+                                </div>
+                            </div>
+
+                            <div class="panel-section">
+                                <div class="prop-row">
+                                    <span class="prop-label">Detection Confidence:</span>
+                                    <span class="prop-value" id="live-confidence-val">0.0%</span>
+                                </div>
+                                <div class="confidence-bar-wrap">
+                                    <div class="confidence-bar-fill" id="confidence-bar-fill" style="width: 0%"></div>
+                                </div>
+                            </div>
+
+                            <div class="panel-section">
+                                <div class="prop-row">
+                                    <span class="prop-label">Intake Mode:</span>
+                                    <span class="prop-value highlight-cyan">One Item at a Time (V1)</span>
+                                </div>
+                                <div class="prop-row">
+                                    <span class="prop-label">Weight (simulated):</span>
+                                    <span class="prop-value text-muted" id="live-weight-val">Sensor unavailable</span>
+<button type="button" id="tare-scale-btn" class="btn-secondary btn-sm">TARE / ZERO</button>
+
+                                </div>
+                                <div class="prop-row">
+                                    <label for="demo-weight" class="prop-label">Enter grams:</label>
+                                    <input id="demo-weight" class="form-select" type="number" min="1" max="5000" step="0.1" value="100" inputmode="decimal">
+                                </div>
+                            </div>
+
+                            <div class="intake-action-box">
+                                <button class="btn-primary-action btn-full" id="btn-process-item" disabled>
+                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                                        <polyline points="20 6 9 17 4 12"></polyline>
+                                    </svg>
+                                    <span>CONFIRM & PROCESS ITEM</span>
+                                </button>
+                                <p class="action-hint" id="process-action-hint">Ensure a recognized polymer is detected above threshold to proceed.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STAGE 2: Stepped Processing State -->
+                <div class="workflow-stage hidden" id="stage-processing">
+                    <div class="processing-stepper-wrap">
+                        <div class="stepper-header">
+                            <div class="spinner-loader"></div>
+                            <h3 class="stepper-title">Executing Intake Sequence...</h3>
+                            <p class="stepper-subtitle">Plastic identified → Weight calculation → Reward calculation</p>
+                        </div>
+
+                        <div class="stepper-list">
+                            <!-- Step 1 -->
+                            <div class="step-item active" id="step-1">
+                                <div class="step-icon">1</div>
+                                <div class="step-details">
+                                    <h4 class="step-title">Plastic Identified</h4>
+                                    <p class="step-desc" id="step-1-desc">Confirming YOLO11s polymer classification...</p>
+                                </div>
+                            </div>
+
+                            <!-- Step 2 -->
+                            <div class="step-item" id="step-2">
+                                <div class="step-icon">2</div>
+                                <div class="step-details">
+                                    <h4 class="step-title">Weight Calculation</h4>
+                                    <p class="step-desc" id="step-2-desc">Confirming entered demo weight...</p>
+                                </div>
+                            </div>
+
+                            <!-- Step 3 -->
+                            <div class="step-item" id="step-3">
+                                <div class="step-icon">3</div>
+                                <div class="step-details">
+                                    <h4 class="step-title">Reward & Routing Calculation</h4>
+                                    <p class="step-desc" id="step-3-desc">Calculating demo incentive & routing recommendation...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STAGE 3: Result Summary Screen -->
+                <div class="workflow-stage hidden" id="stage-result">
+                    <div class="result-card-wrap">
+                        <div class="result-banner success">
+                            <div class="result-banner-icon">✓</div>
+                            <div class="result-banner-text">
+                                <h3 class="result-banner-title">Processing Complete</h3>
+                                <p class="result-banner-subtitle" id="result-status-text">AI prediction recorded with simulated weight, routing and credit.</p>
+                            </div>
+                        </div>
+
+                        <div class="result-grid">
+                            <!-- Left: Item Specifications -->
+                            <div class="result-details-box">
+                                <div class="result-item-row">
+                                    <span class="result-label">Polymer:</span>
+                                    <span class="result-val highlight" id="res-polymer-name">--</span>
+                                </div>
+                                <div class="result-item-row">
+                                    <span class="result-label">Confidence:</span>
+                                    <span class="result-val" id="res-confidence">--</span>
+                                </div>
+                                <div class="result-item-row">
+                                    <span class="result-label">Weight:</span>
+                                    <span class="result-val highlight" id="res-weight">--</span>
+                                </div>
+                                <div class="result-item-row">
+                                    <span class="result-label">Category:</span>
+                                    <span class="badge" id="res-category-badge">--</span>
+                                </div>
+                                <div class="result-item-row">
+                                    <span class="result-label">Reward:</span>
+                                    <span class="result-val reward-highlight" id="res-reward">--</span>
+                                </div>
+                                <div class="result-item-row">
+                                    <span class="result-label">Customer points:</span>
+                                    <span class="result-val" id="res-customer-points">--</span>
+                                </div>
+                                <div class="result-item-row">
+                                    <span class="result-label">Sorting Bin:</span>
+                                    <span class="result-val font-mono" id="res-bin">--</span>
+                                </div>
+                                <div class="result-item-row">
+                                    <span class="result-label">Transaction ID:</span>
+                                    <span class="result-val font-mono text-muted" id="res-tx-id" style="font-size: 0.78rem;">--</span>
+                                </div>
+                            </div>
+
+                            <!-- Right: Snapshot / Visualization -->
+                            <div class="result-snapshot-box">
+                                <h4 class="snapshot-heading">Detection Snapshot</h4>
+                                <div class="snapshot-frame">
+                                    <img id="res-snapshot-img" src="" alt="Detection Snapshot" class="snapshot-img hidden">
+                                    <div id="res-snapshot-placeholder" class="snapshot-placeholder">
+                                        <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5">
+                                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                            <polyline points="21 15 16 10 5 21"></polyline>
+                                        </svg>
+                                        <span>Item Captured</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Result Actions -->
+                        <div class="result-actions-row">
+                            <button class="btn-secondary btn-lg" id="btn-next-item">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                                    <polyline points="12 5 19 12 12 19"></polyline>
+                                </svg>
+                                <span>NEXT ITEM</span>
+                            </button>
+                            <button class="btn-primary-action btn-lg" id="btn-done-intake">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
+                                <span>DONE</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application JavaScript -->
+    <script src="./static/js/qrcode.min.js"></script>
+    <script src="./static/js/demo-store.js"></script>
+    <script type="module" src="./static/js/demo-vision.mjs"></script>
+    <script src="./static/js/portal-admin.js"></script>
+    <script src="./static/js/app.js?v=browser-demo-2"></script>
+</body>
+</html>

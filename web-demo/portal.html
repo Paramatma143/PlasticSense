@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#07131a">
+    <title>My Rewards — PlasticSense</title>
+    <link rel="stylesheet" href="./static/css/portal.css">
+</head>
+<body>
+    <div class="portal-shell">
+        <div class="portal-topbar">
+            <div class="brand">
+                <div class="brand-mark">P</div>
+                <div>
+                    PlasticSense
+                    <span class="brand-sub">Customer Rewards</span>
+                </div>
+            </div>
+            <div class="topbar-actions">
+                <a class="btn btn-secondary btn-sm" href="./scan.html">Scan QR</a>
+                <button class="btn btn-danger btn-sm" id="btn-logout" type="button">Machine dashboard</button>
+            </div>
+        </div>
+
+        <div style="margin-bottom:14px;">
+            <div class="eyebrow">Your rewards</div>
+            <h1 style="margin:2px 0 0;font-size:24px;">
+                Hello, <span id="customer-name">Demo Customer</span>
+                <span class="badge badge-amber" id="demo-badge" hidden>Demo account</span>
+            </h1>
+            <div class="small muted" id="customer-phone">Browser-local demo wallet</div>
+        </div>
+
+        <div class="notice" id="dash-notice" role="status"></div>
+
+        <div class="claim-banner" id="claim-banner">
+            <div>
+                <div class="row-title">Waiting for your deposit</div>
+                <div class="row-sub" id="claim-text">Confirm an accepted item on the demo dashboard.</div>
+            </div>
+            <span class="badge badge-green" id="claim-timer">--:--</span>
+        </div>
+
+        <section class="hero">
+            <div class="card points-card">
+                <div class="eyebrow">Available points</div>
+                <div class="points-value"><span class="points-number" id="points-value">0</span><span class="points-unit">points</span></div>
+                <div class="progress" aria-hidden="true">
+                    <div class="progress-fill" id="points-progress"></div>
+                </div>
+                <div class="small" id="points-caption">Loading your balance...</div>
+                <div class="small muted" style="margin-top:8px;">
+                    10 points = ₹1 · Demo credit only
+                </div>
+            </div>
+
+            <div class="card redeem-box">
+                <div>
+                    <div class="eyebrow">Prototype voucher</div>
+                    <h2>₹<span id="voucher-value">10</span> demo credit</h2>
+                    <p class="small muted" style="margin:6px 0 0;">
+                        Redeem 100 points for a voucher ID to show the operator.
+                        This is a demonstration credit, not real cash.
+                    </p>
+                </div>
+                <button class="btn btn-primary btn-block" id="btn-redeem" type="button" disabled>
+                    Redeem 100 points
+                </button>
+            </div>
+        </section>
+
+        <div class="voucher" id="voucher-box">
+            <div class="eyebrow">Your demo voucher</div>
+            <div class="voucher-id" id="voucher-id">--</div>
+            <p class="small muted" style="margin:8px 0 0;">
+                Show this ID to the operator. It is a prototype credit, not a payment.
+            </p>
+        </div>
+
+        <section class="grid-2" style="margin-top:18px;">
+            <div class="card">
+                <div class="section-head">
+                    <h2>Deposit history</h2>
+                    <span class="badge" id="deposit-count">0</span>
+                </div>
+                <div class="list" id="deposit-list">
+                    <div class="empty">Loading deposits...</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="section-head">
+                    <h2>Vouchers</h2>
+                    <span class="badge" id="redemption-count">0</span>
+                </div>
+                <div class="list" id="redemption-list">
+                    <div class="empty">No vouchers redeemed yet.</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="card" style="margin-top:18px;">
+            <div class="section-head">
+                <h2>Ready to recycle?</h2>
+                <a class="btn btn-secondary btn-sm" href="./scan.html">Scan machine QR</a>
+            </div>
+            <p class="small muted" style="margin:0;">
+                Scan the QR shown on the machine before placing your item. The next accepted,
+                simulated deposit is added to this browser-local demo wallet.
+            </p>
+        </section>
+
+        <footer class="footer">PlasticSense final-year prototype · Browser-local demo only · No real payments</footer>
+    </div>
+
+    <script src="./static/js/demo-store.js"></script>
+    <script>
+        (function () {
+            const threshold = 100;
+            const els = {
+                name: document.getElementById('customer-name'),
+                phone: document.getElementById('customer-phone'),
+                demoBadge: document.getElementById('demo-badge'),
+                notice: document.getElementById('dash-notice'),
+                points: document.getElementById('points-value'),
+                progress: document.getElementById('points-progress'),
+                caption: document.getElementById('points-caption'),
+                redeem: document.getElementById('btn-redeem'),
+                voucherBox: document.getElementById('voucher-box'),
+                voucherId: document.getElementById('voucher-id'),
+                claimBanner: document.getElementById('claim-banner'),
+                claimText: document.getElementById('claim-text'),
+                claimTimer: document.getElementById('claim-timer'),
+                depositList: document.getElementById('deposit-list'),
+                depositCount: document.getElementById('deposit-count'),
+                redemptionList: document.getElementById('redemption-list'),
+                redemptionCount: document.getElementById('redemption-count'),
+                logout: document.getElementById('btn-logout')
+            };
+
+            let summary = null;
+            let redeemKey = null;
+            let claimTimerId = null;
+
+            function showNotice(message, type) {
+                els.notice.className = 'notice ' + type + ' show';
+                els.notice.textContent = message;
+            }
+
+            function clearNotice() {
+                els.notice.className = 'notice';
+                els.notice.textContent = '';
+            }
+
+            function formatDate(ts) {
+                if (!ts) return '';
+                try {
+                    return new Date(ts * 1000).toLocaleString(undefined, {
+                        day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
+                    });
+                } catch (err) {
+                    return '';
+                }
+            }
+
+            function makeRow(title, subtitle, right, badgeText) {
+                const row = document.createElement('div');
+                row.className = 'row-item';
+                const main = document.createElement('div');
+                main.className = 'row-main';
+                const t = document.createElement('div');
+                t.className = 'row-title';
+                t.textContent = title;
+                if (badgeText) {
+                    const b = document.createElement('span');
+                    b.className = 'badge badge-amber';
+                    b.style.marginLeft = '6px';
+                    b.textContent = badgeText;
+                    t.appendChild(b);
+                }
+                const s = document.createElement('div');
+                s.className = 'row-sub';
+                s.textContent = subtitle;
+                main.appendChild(t);
+                main.appendChild(s);
+                const r = document.createElement('div');
+                r.className = 'row-points';
+                r.textContent = right;
+                row.appendChild(main);
+                row.appendChild(r);
+                return row;
+            }
+
+            function render(nextSummary) {
+                summary = nextSummary;
+                const customer = summary.customer || {};
+                els.name.textContent = customer.name || 'Customer';
+                els.phone.textContent = customer.phone || '';
+                els.demoBadge.hidden = !customer.is_demo;
+
+                const points = Number(summary.points || 0);
+                els.points.textContent = points.toFixed(2);
+                const pct = Math.max(0, Math.min(100, (points / threshold) * 100));
+                els.progress.style.width = pct.toFixed(1) + '%';
+
+                if (summary.can_redeem) {
+                    els.caption.textContent = 'You have enough points for a demo voucher.';
+                    els.redeem.disabled = false;
+                } else {
+                    els.caption.textContent =
+                        Number(summary.points_to_redemption).toFixed(2) +
+                        ' more points until your next demo voucher.';
+                    els.redeem.disabled = true;
+                }
+
+                const claim = summary.active_claim;
+                if (claim) {
+                    els.claimBanner.classList.add('show');
+                    els.claimText.textContent =
+                        'Machine ' + claim.machine_id + ' is ready. Place one accepted item.';
+                    startClaimTimer(claim.expires_at);
+                } else {
+                    els.claimBanner.classList.remove('show');
+                    stopClaimTimer();
+                }
+
+                els.depositList.innerHTML = '';
+                const deposits = summary.deposits || [];
+                els.depositCount.textContent = String(deposits.length);
+                if (!deposits.length) {
+                    const empty = document.createElement('div');
+                    empty.className = 'empty';
+                    empty.textContent = 'No deposits yet. Scan the machine QR to start.';
+                    els.depositList.appendChild(empty);
+                } else {
+                    deposits.forEach(function (deposit) {
+                        const reward = '₹' + Number(deposit.reward_amount || 0).toFixed(2);
+                        els.depositList.appendChild(makeRow(
+                            deposit.polymer_code + ' · ' + Number(deposit.weight_grams).toFixed(1) + ' g',
+                            formatDate(deposit.created_at) + ' · ' + reward + ' reward',
+                            '+' + Number(deposit.points_awarded).toFixed(2) + ' pts',
+                            deposit.is_demo ? 'Demo' : ''
+                        ));
+                    });
+                }
+
+                els.redemptionList.innerHTML = '';
+                const redemptions = summary.redemptions || [];
+                els.redemptionCount.textContent = String(redemptions.length);
+                if (!redemptions.length) {
+                    const empty = document.createElement('div');
+                    empty.className = 'empty';
+                    empty.textContent = 'No vouchers redeemed yet.';
+                    els.redemptionList.appendChild(empty);
+                } else {
+                    redemptions.forEach(function (item) {
+                        const row = makeRow(
+                            '₹' + Number(item.value_rupees).toFixed(0) + ' demo voucher',
+                            'Code ' + item.redemption_id + ' · ' + formatDate(item.created_at),
+                            '−' + Number(item.points_spent).toFixed(0) + ' pts'
+                        );
+                        els.redemptionList.appendChild(row);
+                    });
+                }
+            }
+
+            function startClaimTimer(expiresAt) {
+                stopClaimTimer();
+                function tick() {
+                    const seconds = Math.max(0, Math.floor(expiresAt - (Date.now() / 1000)));
+                    els.claimTimer.textContent =
+                        String(Math.floor(seconds / 60)).padStart(2, '0') + ':' +
+                        String(seconds % 60).padStart(2, '0');
+                    if (seconds <= 0) {
+                        stopClaimTimer();
+                        load();
+                    }
+                }
+                tick();
+                claimTimerId = setInterval(tick, 1000);
+            }
+
+            function stopClaimTimer() {
+                if (claimTimerId) {
+                    clearInterval(claimTimerId);
+                    claimTimerId = null;
+                }
+            }
+
+            async function request(path, options) {
+                const response = await demoFetch(path, options || {});
+                let data = null;
+                try { data = await response.json(); } catch (err) { data = null; }
+                if (!response.ok) {
+                    throw new Error((data && data.detail) || ('Request failed (' + response.status + ')'));
+                }
+                return data;
+            }
+
+            async function load() {
+                try {
+                    render(await request('/portal/api/me'));
+                } catch (err) {
+                    if (err.message !== 'Signed out') {
+                        showNotice(err.message || 'Could not load your rewards.', 'error');
+                    }
+                }
+            }
+
+            els.redeem.addEventListener('click', async function () {
+                if (!summary || !summary.can_redeem) return;
+                clearNotice();
+                els.redeem.disabled = true;
+                els.redeem.textContent = 'Redeeming...';
+                if (!redeemKey) {
+                    redeemKey = (window.crypto && crypto.randomUUID)
+                        ? crypto.randomUUID()
+                        : 'redeem-' + Date.now() + '-' + Math.random().toString(16).slice(2);
+                }
+                try {
+                    const data = await request('/portal/api/redeem', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ idempotency_key: redeemKey })
+                    });
+                    redeemKey = null;
+                    els.voucherId.textContent = data.redemption.redemption_id;
+                    els.voucherBox.classList.add('show');
+                    showNotice('Voucher issued. Show the ID to the operator.', 'success');
+                    await load();
+                } catch (err) {
+                    showNotice(err.message || 'Could not redeem points.', 'error');
+                } finally {
+                    els.redeem.textContent = 'Redeem ' + threshold + ' points';
+                }
+            });
+
+            els.logout.addEventListener('click', async function () {
+                try {
+                    // Browser demo has no authentication.
+                } catch (err) {
+                    // Sign out locally even if the network call fails.
+                }
+                window.location.assign('./index.html');
+            });
+
+            load();
+            window.addEventListener('storage', load);
+            window.addEventListener('focus', load);
+        })();
+    </script>
+</body>
+</html>
