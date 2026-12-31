@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#07131a">
+    <title>Customer Login — PlasticSense Rewards</title>
+    <link rel="stylesheet" href="/static/css/portal.css">
+</head>
+<body>
+    <div class="portal-shell">
+        <div class="portal-topbar">
+            <div class="brand">
+                <div class="brand-mark">P</div>
+                <div>
+                    PlasticSense
+                    <span class="brand-sub">Customer Rewards</span>
+                </div>
+            </div>
+            <div class="topbar-actions">
+                <a class="btn btn-secondary btn-sm" href="/">Machine dashboard</a>
+            </div>
+        </div>
+
+        <main class="auth-wrap">
+            <section class="card auth-card">
+                <h1>Welcome back</h1>
+                <p class="lede">Sign in to see your recycling points and redeem a demo voucher.</p>
+
+                <div class="notice" id="form-notice" role="alert"></div>
+
+                <form id="login-form" novalidate>
+                    <div class="field">
+                        <label for="phone">Phone number</label>
+                        <input id="phone" name="phone" type="tel" inputmode="tel"
+                               autocomplete="tel" placeholder="9000000000" required>
+                    </div>
+                    <div class="field">
+                        <label for="password">Password</label>
+                        <input id="password" name="password" type="password"
+                               autocomplete="current-password" placeholder="Your password" required>
+                    </div>
+                    <button class="btn btn-primary btn-block" type="submit" id="login-submit">
+                        Sign in
+                    </button>
+                </form>
+
+                <p class="auth-foot">
+                    New here? <a href="/portal/register?next={{ next_path|urlencode }}">Create an account</a>
+                </p>
+                <p class="auth-foot small muted">
+                    Prototype: 10 points = ₹1. Redeem {{ redemption_threshold|int }} points for a
+                    ₹{{ redemption_value|int }} demo voucher (not real cash).
+                </p>
+            </section>
+        </main>
+
+        <footer class="footer">PlasticSense final-year prototype · Demo credit only</footer>
+    </div>
+
+    <script>
+        (function () {
+            const form = document.getElementById('login-form');
+            const notice = document.getElementById('form-notice');
+            const submit = document.getElementById('login-submit');
+            const nextPath = {{ next_path|tojson }};
+
+            function showError(message) {
+                notice.className = 'notice error show';
+                notice.textContent = message;
+            }
+
+            form.addEventListener('submit', async function (event) {
+                event.preventDefault();
+                notice.className = 'notice';
+                submit.disabled = true;
+                submit.textContent = 'Signing in...';
+                try {
+                    const response = await fetch('/portal/api/login', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            phone: document.getElementById('phone').value.trim(),
+                            password: document.getElementById('password').value,
+                            next: nextPath
+                        })
+                    });
+                    let data = null;
+                    try { data = await response.json(); } catch (err) { data = null; }
+                    if (!response.ok) {
+                        showError((data && data.detail) || 'Sign in failed. Please try again.');
+                        return;
+                    }
+                    window.location.assign((data && data.redirect) || '/portal/dashboard');
+                } catch (err) {
+                    showError('Network error. Check that the machine server is reachable.');
+                } finally {
+                    submit.disabled = false;
+                    submit.textContent = 'Sign in';
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

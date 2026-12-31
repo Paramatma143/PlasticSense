@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Private data
+data/
+*.db*
+*.sqlite*
+.env
+.env.*
+
+# Datasets and training outputs
+dataset*/
+raw_datasets/
+runs/
+*.pt
+*.onnx
+
+# Keep only the selected trained model
+!ml/models/plasticsense_yolo11s_v2_best.pt
+
+# Backups and logs
+*.log
+*.bak*
+*.backup*
+.backups/
+.aider*
+
+# Development
+.pio/
+.vscode/
+.idea/
+
+__pycache__/
+*.pyc
+.pytest_cache/
+data/
+*.db*
+*.pt
+!ml/models/plasticsense_yolo11s_v2_best.pt
+.venv/
+.env
+.env.*

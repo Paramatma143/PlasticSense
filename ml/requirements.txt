@@ -1,0 +1,11 @@
+# ML Requirements for AI Recycling (Phase 1)
+# PyTorch CPU is pre-installed via: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+
+ultralytics>=8.3.0
+opencv-python-headless>=4.9.0
+pillow>=10.2.0
+pyyaml>=6.0.1
+pandas>=2.2.0
+numpy>=1.26.0
+matplotlib>=3.8.0
+pytest>=8.0.0

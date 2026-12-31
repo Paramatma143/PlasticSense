@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#07131a">
+    <title>Create Account — PlasticSense Rewards</title>
+    <link rel="stylesheet" href="/static/css/portal.css">
+</head>
+<body>
+    <div class="portal-shell">
+        <div class="portal-topbar">
+            <div class="brand">
+                <div class="brand-mark">P</div>
+                <div>
+                    PlasticSense
+                    <span class="brand-sub">Customer Rewards</span>
+                </div>
+            </div>
+            <div class="topbar-actions">
+                <a class="btn btn-secondary btn-sm" href="/portal/login">Sign in</a>
+            </div>
+        </div>
+
+        <main class="auth-wrap">
+            <section class="card auth-card">
+                <h1>Create your account</h1>
+                <p class="lede">Your points are linked to the phone number you enter here.</p>
+
+                <div class="notice" id="form-notice" role="alert"></div>
+
+                <form id="register-form" novalidate>
+                    <div class="field">
+                        <label for="name">Full name</label>
+                        <input id="name" name="name" type="text" autocomplete="name"
+                               placeholder="Your name" maxlength="60" required>
+                    </div>
+                    <div class="field">
+                        <label for="phone">Phone number</label>
+                        <input id="phone" name="phone" type="tel" inputmode="tel"
+                               autocomplete="tel" placeholder="10-digit phone number" required>
+                    </div>
+                    <div class="field">
+                        <label for="password">Password</label>
+                        <input id="password" name="password" type="password"
+                               autocomplete="new-password" placeholder="At least 6 characters" required>
+                    </div>
+                    <button class="btn btn-primary btn-block" type="submit" id="register-submit">
+                        Create account
+                    </button>
+                </form>
+
+                <p class="auth-foot">
+                    Already registered? <a href="/portal/login?next={{ next_path|urlencode }}">Sign in</a>
+                </p>
+            </section>
+        </main>
+
+        <footer class="footer">PlasticSense final-year prototype · Demo credit only</footer>
+    </div>
+
+    <script>
+        (function () {
+            const form = document.getElementById('register-form');
+            const notice = document.getElementById('form-notice');
+            const submit = document.getElementById('register-submit');
+            const nextPath = {{ next_path|tojson }};
+
+            function showError(message) {
+                notice.className = 'notice error show';
+                notice.textContent = message;
+            }
+
+            form.addEventListener('submit', async function (event) {
+                event.preventDefault();
+                notice.className = 'notice';
+                submit.disabled = true;
+                submit.textContent = 'Creating account...';
+                try {
+                    const response = await fetch('/portal/api/register', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            name: document.getElementById('name').value.trim(),
+                            phone: document.getElementById('phone').value.trim(),
+                            password: document.getElementById('password').value,
+                            next: nextPath
+                        })
+                    });
+                    let data = null;
+                    try { data = await response.json(); } catch (err) { data = null; }
+                    if (!response.ok) {
+                        showError((data && data.detail) || 'Could not create the account.');
+                        return;
+                    }
+                    window.location.assign((data && data.redirect) || '/portal/dashboard');
+                } catch (err) {
+                    showError('Network error. Check that the machine server is reachable.');
+                } finally {
+                    submit.disabled = false;
+                    submit.textContent = 'Create account';
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

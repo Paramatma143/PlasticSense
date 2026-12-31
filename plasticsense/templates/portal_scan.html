@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#07131a">
+    <title>Scan Machine QR — PlasticSense Rewards</title>
+    <link rel="stylesheet" href="/static/css/portal.css">
+</head>
+<body>
+    <div class="portal-shell">
+        <div class="portal-topbar">
+            <div class="brand">
+                <div class="brand-mark">P</div>
+                <div>
+                    PlasticSense
+                    <span class="brand-sub">Customer Rewards</span>
+                </div>
+            </div>
+            <div class="topbar-actions">
+                <a class="btn btn-secondary btn-sm" href="/portal/dashboard">My rewards</a>
+            </div>
+        </div>
+
+        <div class="notice" id="scan-notice" role="status"></div>
+
+        <section class="card scan-card" id="code-card" hidden>
+            <div class="eyebrow">Machine session</div>
+            <div class="code-display" id="session-code">--</div>
+            <p class="small muted" id="session-status">Checking this QR code...</p>
+            <button class="btn btn-primary btn-block" id="btn-claim" type="button" disabled style="margin-top:16px;">
+                Link this machine to my account
+            </button>
+            <p class="small muted" style="margin-top:12px;">
+                After linking, place one accepted plastic item on the machine. Points are added
+                only after the deposit is successfully weighed and routed.
+            </p>
+        </section>
+
+        <section class="card scan-card" id="manual-card">
+            <div class="eyebrow">Machine QR</div>
+            <h1 style="margin:6px 0 4px;font-size:23px;">Link your deposit</h1>
+            <p class="small muted" style="margin:0 0 14px;">
+                Scan the QR displayed on machine {{ machine_id }}, or type the short code below.
+            </p>
+
+            <button class="btn btn-secondary btn-block" id="btn-open-camera" type="button">
+                Open camera to scan
+            </button>
+            <video id="scan-video" playsinline muted></video>
+            <button class="btn btn-danger btn-sm" id="btn-stop-camera" type="button" hidden style="margin-top:8px;">
+                Stop camera
+            </button>
+
+            <div class="divider"></div>
+
+            <form id="manual-form">
+                <div class="field" style="text-align:left;">
+                    <label for="manual-code">Machine code</label>
+                    <input class="code-input" id="manual-code" name="code" type="text"
+                           inputmode="text" autocomplete="off" autocapitalize="characters"
+                           spellcheck="false" maxlength="16" placeholder="e.g. ABCD2345">
+                </div>
+                <button class="btn btn-primary btn-block" type="submit">Continue</button>
+            </form>
+        </section>
+
+        <footer class="footer">PlasticSense final-year prototype · Demo credit only</footer>
+    </div>
+
+    <script>
+        (function () {
+            const serverCode = {{ code|tojson }};
+            const els = {
+                notice: document.getElementById('scan-notice'),
+                codeCard: document.getElementById('code-card'),
+                manualCard: document.getElementById('manual-card'),
+                sessionCode: document.getElementById('session-code'),
+                sessionStatus: document.getElementById('session-status'),
+                claim: document.getElementById('btn-claim'),
+                manualForm: document.getElementById('manual-form'),
+                manualCode: document.getElementById('manual-code'),
+                openCamera: document.getElementById('btn-open-camera'),
+                stopCamera: document.getElementById('btn-stop-camera'),
+                video: document.getElementById('scan-video')
+            };
+
+            let cameraStream = null;
+            let detectTimer = null;
+
+            function showNotice(message, type) {
+                els.notice.className = 'notice ' + type + ' show';
+                els.notice.textContent = message;
+            }
+
+            function clearNotice() {
+                els.notice.className = 'notice';
+                els.notice.textContent = '';
+            }
+
+            async function request(path, options) {
+                const response = await fetch(path, options || {});
+                let data = null;
+                try { data = await response.json(); } catch (err) { data = null; }
+                if (response.status === 401) {
+                    const next = encodeURIComponent(window.location.pathname + window.location.search);
+                    window.location.assign('/portal/login?next=' + next);
+                    throw new Error('Signed out');
+                }
+                if (!response.ok) {
+                    throw new Error((data && data.detail) || ('Request failed (' + response.status + ')'));
+                }
+                return data;
+            }
+
+            async function validateAndShow(code) {
+                els.codeCard.hidden = false;
+                els.manualCard.hidden = true;
+                els.sessionCode.textContent = code;
+                els.claim.disabled = true;
+                els.sessionStatus.textContent = 'Checking this QR code...';
+                try {
+                    const data = await request('/portal/api/machine-session/' + encodeURIComponent(code));
+                    const session = data.session;
+                    if (session.claimed_by_me) {
+                        els.sessionStatus.textContent =
+                            'This machine is already linked to your account. Place one accepted item.';
+                        els.claim.textContent = 'Go to my rewards';
+                        els.claim.disabled = false;
+                        els.claim.dataset.mode = 'dashboard';
+                    } else {
+                        els.sessionStatus.textContent =
+                            'Valid for ' + Math.ceil(session.expires_in_s / 60) +
+                            ' more minute(s). Link it before placing your item.';
+                        els.claim.textContent = 'Link this machine to my account';
+                        els.claim.disabled = false;
+                        els.claim.dataset.mode = 'claim';
+                    }
+                } catch (err) {
+                    if (err.message === 'Signed out') return;
+                    showNotice(err.message, 'error');
+                    els.sessionStatus.textContent = 'This QR code cannot be used.';
+                    els.claim.disabled = true;
+                    els.manualCard.hidden = false;
+                }
+            }
+
+            els.claim.addEventListener('click', async function () {
+                if (els.claim.dataset.mode === 'dashboard') {
+                    window.location.assign('/portal/dashboard');
+                    return;
+                }
+                clearNotice();
+                els.claim.disabled = true;
+                els.claim.textContent = 'Linking...';
+                try {
+                    await request('/portal/api/machine-session/' + encodeURIComponent(serverCode || els.sessionCode.textContent) + '/claim', {
+                        method: 'POST'
+                    });
+                    showNotice('Machine linked. Place one accepted plastic item on the machine.', 'success');
+                    els.sessionStatus.textContent = 'Linked to your account. Waiting for your deposit.';
+                    els.claim.textContent = 'Go to my rewards';
+                    els.claim.dataset.mode = 'dashboard';
+                    els.claim.disabled = false;
+                } catch (err) {
+                    if (err.message !== 'Signed out') {
+                        showNotice(err.message, 'error');
+                        els.claim.disabled = false;
+                        els.claim.textContent = 'Try again';
+                    }
+                }
+            });
+
+            els.manualForm.addEventListener('submit', function (event) {
+                event.preventDefault();
+                const code = els.manualCode.value.trim().toUpperCase();
+                if (!code) {
+                    showNotice('Enter the code shown on the machine.', 'error');
+                    return;
+                }
+                window.location.assign('/portal/scan?code=' + encodeURIComponent(code));
+            });
+
+            function extractCode(raw) {
+                if (!raw) return '';
+                try {
+                    const url = new URL(raw);
+                    const fromQuery = url.searchParams.get('code');
+                    if (fromQuery) return fromQuery.trim().toUpperCase();
+                } catch (err) {
+                    // Not a URL: accept a short machine code directly.
+                }
+                const compact = raw.trim().toUpperCase();
+                return /^[A-Z0-9]{4,16}$/.test(compact) ? compact : '';
+            }
+
+            function stopCamera() {
+                if (detectTimer) {
+                    clearInterval(detectTimer);
+                    detectTimer = null;
+                }
+                if (cameraStream) {
+                    cameraStream.getTracks().forEach(function (track) { track.stop(); });
+                    cameraStream = null;
+                }
+                els.video.classList.remove('show');
+                els.stopCamera.hidden = true;
+                els.openCamera.hidden = false;
+            }
+
+            els.openCamera.addEventListener('click', async function () {
+                clearNotice();
+                if (!('BarcodeDetector' in window)) {
+                    showNotice(
+                        'This browser cannot scan inside the page. Use your phone camera app on the QR, or type the code below.',
+                        'error'
+                    );
+                    return;
+                }
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    showNotice(
+                        'Camera access needs HTTPS on most phones. Scan with your phone camera app and open the link, or type the code below.',
+                        'error'
+                    );
+                    return;
+                }
+                try {
+                    cameraStream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: { ideal: 'environment' } },
+                        audio: false
+                    });
+                    els.video.srcObject = cameraStream;
+                    els.video.classList.add('show');
+                    els.openCamera.hidden = true;
+                    els.stopCamera.hidden = false;
+                    await els.video.play();
+                    const detector = new BarcodeDetector({ formats: ['qr_code'] });
+                    detectTimer = setInterval(async function () {
+                        try {
+                            const codes = await detector.detect(els.video);
+                            for (const item of codes) {
+                                const code = extractCode(item.rawValue);
+                                if (code) {
+                                    stopCamera();
+                                    window.location.assign('/portal/scan?code=' + encodeURIComponent(code));
+                                    return;
+                                }
+                            }
+                        } catch (err) {
+                            // Keep scanning; a transient decode error is not fatal.
+                        }
+                    }, 400);
+                } catch (err) {
+                    showNotice('Could not open the camera. Type the machine code instead.', 'error');
+                    stopCamera();
+                }
+            });
+
+            els.stopCamera.addEventListener('click', stopCamera);
+            window.addEventListener('pagehide', stopCamera);
+
+            if (serverCode) {
+                validateAndShow(serverCode);
+            } else {
+                els.manualCode.focus();
+            }
+        })();
+    </script>
+</body>
+</html>
