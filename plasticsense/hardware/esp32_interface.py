@@ -40,6 +40,7 @@ constructing the controller never grabs the serial port as a side effect.
 from __future__ import annotations
 
 import logging
+import os
 import math
 import re
 import threading
@@ -326,7 +327,7 @@ class ESP32SerialController(BaseESP32Interface):
             return False
 
         for candidate in candidates:
-            if not candidate or not Path(candidate).exists():
+            if not candidate or (os.name != "nt" and not Path(candidate).exists()):
                 logger.warning(
                     "ESP32 serial port %s does not exist.", candidate
                 )
@@ -338,7 +339,7 @@ class ESP32SerialController(BaseESP32Interface):
                         candidate,
                         self.baudrate,
                         timeout=self.timeout,
-                        exclusive=True,
+                        **({"exclusive": True} if os.name != "nt" else {}),
                     )
                 except TypeError:
                     # Older pyserial without POSIX exclusive locking.

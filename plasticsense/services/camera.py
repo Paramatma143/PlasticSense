@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import io
 import logging
+import os
 import threading
 import time
 from collections import OrderedDict
@@ -136,12 +137,21 @@ class CameraStreamService:
 
     
     def _open_camera(self) -> Optional[cv2.VideoCapture]:
-        """Attempts to open the physical webcam using V4L2."""
+        """Opens a camera using a platform-appropriate backend."""
         cap = None
 
         try:
             src = int(self.source) if str(self.source).isdigit() else self.source
-            cap = cv2.VideoCapture(src, cv2.CAP_V4L2)
+            if os.name == "nt":
+                backend = cv2.CAP_DSHOW if isinstance(src, int) else cv2.CAP_ANY
+            else:
+                backend = cv2.CAP_V4L2 if isinstance(src, int) or str(src).startswith("/dev/") else cv2.CAP_ANY
+
+            cap = cv2.VideoCapture(src, backend)
+
+            if not cap.isOpened() and os.name == "nt":
+                cap.release()
+                cap = cv2.VideoCapture(src, cv2.CAP_ANY)
 
             if cap.isOpened():
                 cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
@@ -158,9 +168,8 @@ class CameraStreamService:
             logger.error(
                 "Could not open camera device %s — device missing, unsupported "
                 "pixel format, or exclusively held by another process (a second "
-                "app instance, ffprobe, or a serial/camera tool?). Verify with: "
-                "v4l2-ctl -d %s --list-formats-ext",
-                self.source,
+                "app instance or camera tool?). Check camera permissions "
+                "and the selected camera source.",
                 self.source,
             )
 

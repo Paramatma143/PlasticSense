@@ -98,6 +98,8 @@ def get_default_camera_source() -> str:
     env_source = os.getenv("PLASTICSENSE_CAMERA_SOURCE")
     if env_source:
         return env_source
+    if os.name == "nt":
+        return "0"
     by_id_dir = Path("/dev/v4l/by-id")
     if by_id_dir.is_dir():
         candidates = sorted(by_id_dir.glob("usb-046d_*-video-index0"))
@@ -186,7 +188,10 @@ DEBUG_LIVE_EVERY_N_FRAMES = max(1, int(os.getenv("PLASTICSENSE_DEBUG_LIVE_EVERY_
 ESP32_MODE = os.getenv("PLASTICSENSE_ESP32_MODE", "serial").strip().lower()
 # Physical ESP32 USB serial port. The rig exposes the ESP32 on /dev/ttyUSB1;
 # override with PLASTICSENSE_ESP32_PORT when the device enumerates elsewhere.
-ESP32_SERIAL_PORT = os.getenv("PLASTICSENSE_ESP32_PORT", "/dev/ttyUSB1")
+ESP32_SERIAL_PORT = os.getenv(
+    "PLASTICSENSE_ESP32_PORT",
+    "COM3" if os.name == "nt" else "/dev/ttyUSB1",
+)
 ESP32_BAUDRATE = int(os.getenv("PLASTICSENSE_ESP32_BAUDRATE", "115200"))
 
 # Weight measurement (HX711 telemetry received over the ESP32 serial link).
