@@ -238,6 +238,31 @@ python -m pytest -v
 
 Further integration and cross-platform testing are pending.
 
+
+## Project Screenshots
+
+### Application Interface
+
+| Home Page | Home Page - Additional View |
+|:---:|:---:|
+| ![Home Page](docs/screenshots/Home_page.png) | ![Home Page](docs/screenshots/Home_page2.png) |
+
+### AI Detection and Monitoring
+
+| Live Polymer Detection | Detection History |
+|:---:|:---:|
+| ![Polymer Detection](docs/screenshots/polymer_detection.png) | ![Detection History](docs/screenshots/detection_history.png) |
+
+### Customer Portal and Incentive System
+
+| Customer Portal | Reward Invoice |
+|:---:|:---:|
+| ![Customer Portal](docs/screenshots/customer_portal.png) | ![Reward Invoice](docs/screenshots/reward_invoice.png) |
+
+> Screenshots illustrate the PlasticSense software interface.
+> In mock mode, hardware operations and weight measurements
+> are simulated.
+
 ## Research Publication
 
 **PlasticSense: A Decision Logic-Based Software System for
